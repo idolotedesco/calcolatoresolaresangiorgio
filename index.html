@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Calcolatore Ora Solare - San Giorgio del Sannio</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background-color: #121212;
+      color: #e0e0e0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 20px;
+      margin: 0;
+    }
+    h1 { color: #f39c12; margin-bottom: 5px; text-align: center; }
+    p.subtitle { color: #aaa; margin-top: 0; font-size: 0.9em; text-align: center; }
+    
+    .main-container {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 30px;
+      justify-content: center;
+      align-items: flex-start;
+      max-width: 1000px;
+      margin-top: 20px;
+    }
+
+    .calculator-wheel {
+      position: relative;
+      width: 340px;
+      height: 340px;
+      border-radius: 50%;
+      background: #1e1e1e;
+      box-shadow: 0 0 20px rgba(0,0,0,0.8);
+      flex-shrink: 0;
+    }
+
+    /* Disco Esterno (Fisso - Ora Civile) */
+    .outer-disk {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      background: radial-gradient(circle, #2a2a2a 60%, #111 100%);
+      border: 4px solid #444;
+    }
+
+    /* Disco Interno (Mobile - Ora Solare Vera) */
+    .inner-disk {
+      position: absolute;
+      top: 10%;
+      left: 10%;
+      width: 80%;
+      height: 80%;
+      border-radius: 50%;
+      background: radial-gradient(circle, #2c3e50 0%, #1a252f 100%);
+      border: 3px solid #f39c12;
+      transition: transform 0.4s ease-out;
+      transform-origin: center center;
+    }
+
+    /* Controlli */
+    .controls {
+      background: #1e1e1e;
+      padding: 20px;
+      border-radius: 12px;
+      border: 1px solid #333;
+      width: 320px;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.5);
+    }
+
+    label { display: block; margin-top: 15px; font-weight: bold; color: #f39c12; }
+    select, input[type="range"] {
+      width: 100%;
+      padding: 8px;
+      margin-top: 5px;
+      border-radius: 6px;
+      border: 1px solid #444;
+      background: #2a2a2a;
+      color: #fff;
+      box-sizing: border-box;
+    }
+
+    .output-box {
+      margin-top: 20px;
+      padding: 15px;
+      background: #2a2a2a;
+      border-left: 4px solid #f39c12;
+      border-radius: 4px;
+    }
+
+    .output-title { font-size: 0.85em; color: #aaa; text-transform: uppercase; }
+    .output-value { font-size: 1.3em; font-weight: bold; color: #fff; margin-top: 5px; }
+
+    /* Sezione Passaggi Matematici */
+    .math-panel {
+      background: #1e1e1e;
+      border: 1px solid #333;
+      border-radius: 12px;
+      padding: 20px;
+      width: 100%;
+      max-width: 700px;
+      margin-top: 20px;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.5);
+    }
+
+    .math-panel h2 {
+      color: #f39c12;
+      font-size: 1.2em;
+      margin-top: 0;
+      border-bottom: 1px solid #333;
+      padding-bottom: 8px;
+    }
+
+    .math-step {
+      margin-bottom: 15px;
+      font-family: 'Courier New', Courier, monospace;
+      font-size: 0.95em;
+      line-height: 1.5;
+    }
+
+    .math-step span.highlight {
+      color: #f39c12;
+      font-weight: bold;
+    }
+
+    .math-step span.formula {
+      color: #3498db;
+    }
+
+    /* Footer Crediti */
+    footer {
+      margin-top: 30px;
+      margin-bottom: 15px;
+      padding-top: 15px;
+      border-top: 1px solid #333;
+      width: 100%;
+      max-width: 700px;
+      text-align: center;
+      font-size: 0.85em;
+      color: #888;
+    }
+
+    /* Marcatori grafici */
+    .tick-label {
+      position: absolute;
+      width: 30px;
+      height: 20px;
+      text-align: center;
+      font-size: 11px;
+      font-weight: bold;
+      color: #ccc;
+      left: calc(50% - 15px);
+    }
+    .inner-label {
+      position: absolute;
+      width: 30px;
+      height: 20px;
+      text-align: center;
+      font-size: 10px;
+      color: #f39c12;
+      left: calc(50% - 15px);
+    }
+    .pointer {
+      position: absolute;
+      top: 4px;
+      left: calc(50% - 8px);
+      width: 0;
+      height: 0;
+      border-left: 8px solid transparent;
+      border-right: 8px solid transparent;
+      border-top: 12px solid #e74c3c;
+    }
+  </style>
+</head>
+<body>
+
+  <h1>Calcolatore Analogico Ora Solare</h1>
+  <p class="subtitle">San Giorgio del Sannio (BN) • Longitudine λ = 14.85° E | Meridiano Fuso λ₀ = 15.00° E</p>
+
+  <div class="main-container">
+    <!-- Disco grafico interattivo -->
+    <div class="calculator-wheel">
+      <div class="outer-disk" id="outerDisk"></div>
+      <div class="inner-disk" id="innerDisk">
+        <div class="pointer" title="Meridiano Locale"></div>
+      </div>
+    </div>
+
+    <!-- Pannello di controllo -->
+    <div class="controls">
+      <label for="monthSelect">Periodo (Equazione del Tempo - EoT):</label>
+      <select id="monthSelect" onchange="updateCalculation()">
+        <option value="-3">Inizio Gennaio (EoT = -3.0 min)</option>
+        <option value="-14">Metà Febbraio (EoT = -14.0 min)</option>
+        <option value="-4">Fine Marzo (EoT = -4.0 min)</option>
+        <option value="3">Maggio (EoT = +3.0 min)</option>
+        <option value="-6">Fine Luglio (EoT = -6.0 min)</option>
+        <option value="10">Inizio Ottobre (EoT = +10.0 min)</option>
+        <option value="16" selected>Inizio Novembre (EoT = +16.0 min)</option>
+        <option value="0">Metà Dicembre (EoT = 0.0 min)</option>
+      </select>
+
+      <label for="timeSlider">Ora Civile dell'Orologio (T_civile): <span id="timeDisplay">12:00</span></label>
+      <input type="range" id="timeSlider" min="0" max="23.98" step="0.25" value="12" oninput="updateCalculation()">
+
+      <div class="output-box">
+        <div class="output-title">Scostamento Totale (ΔT):</div>
+        <div class="output-value" id="deltaDisplay">0 min</div>
+        <div style="margin-top:10px;" class="output-title">Ora Solare Vera (T_solare):</div>
+        <div class="output-value" id="solarTimeDisplay" style="color:#f39c12;">12:00</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Pannello dei passaggi matematici -->
+  <div class="math-panel">
+    <h2>Dettaglio dei Passaggi Matematici</h2>
+    
+    <div class="math-step" id="step1">
+      <strong>Passo 1: Correzione di Longitudine (Δλ)</strong><br>
+      <span class="formula">Δλ = (λ_locale - λ_fuso) × 4 min/grado</span><br>
+      <span id="mathStep1">...</span>
+    </div>
+
+    <div class="math-step" id="step2">
+      <strong>Passo 2: Scostamento Totale (ΔT)</strong><br>
+      <span class="formula">ΔT = Δλ + EoT</span><br>
+      <span id="mathStep2">...</span>
+    </div>
+
+    <div class="math-step" id="step3">
+      <strong>Passo 3: Rotazione Angolare del Disco (θ)</strong><br>
+      <span class="formula">θ = ΔT × (360° / 1440 min) = ΔT × 0.25°/min</span><br>
+      <span id="mathStep3">...</span>
+    </div>
+
+    <div class="math-step" id="step4">
+      <strong>Passo 4: Calcolo dell'Ora Solare Vera (T_solare)</strong><br>
+      <span class="formula">T_solare = T_civile + ΔT</span><br>
+      <span id="mathStep4">...</span>
+    </div>
+  </div>
+
+  <!-- Pie di pagina con crediti -->
+  <footer>
+    Realizzato con l'I.A. su progetto di idolo tedesco (idolo58-Instagram). San Giorgio del Sannio
+  </footer>
+
+  <script>
+    const outerDisk = document.getElementById('outerDisk');
+    const innerDisk = document.getElementById('innerDisk');
+    
+    // Costanti per San Giorgio del Sannio
+    const lonLocale = 14.85;
+    const lonFuso = 15.00;
+    const deltaLon = (lonLocale - lonFuso) * 4; // -0.6 minuti
+
+    // Genera quadrante esterno (Fisso - 24 ore)
+    for (let i = 0; i < 24; i++) {
+      const angle = (i / 24) * 360;
+      const label = document.createElement('div');
+      label.className = 'tick-label';
+      label.innerText = i < 10 ? '0' + i : i;
+      
+      const rad = (angle - 90) * (Math.PI / 180);
+      const r = 150; 
+      const x = 170 + r * Math.cos(rad) - 15;
+      const y = 170 + r * Math.sin(rad) - 10;
+      
+      label.style.left = `${x}px`;
+      label.style.top = `${y}px`;
+      outerDisk.appendChild(label);
+    }
+
+    // Genera etichette disco interno
+    for (let i = 0; i < 24; i += 3) {
+      const angle = (i / 24) * 360;
+      const label = document.createElement('div');
+      label.className = 'inner-label';
+      label.innerText = i + 'h';
+      
+      const rad = (angle - 90) * (Math.PI / 180);
+      const r = 105;
+      const x = 136 + r * Math.cos(rad) - 15;
+      const y = 136 + r * Math.sin(rad) - 10;
+      
+      label.style.left = `${x}px`;
+      label.style.top = `${y}px`;
+      innerDisk.appendChild(label);
+    }
+
+    function updateCalculation() {
+      const eot = parseFloat(document.getElementById('monthSelect').value);
+      const timeVal = parseFloat(document.getElementById('timeSlider').value);
+      
+      // 1. Scostamento totale
+      const totalDelta = deltaLon + eot;
+      
+      // Conversione minuti/ore civili
+      const hours = Math.floor(timeVal);
+      const minutes = Math.round((timeVal - hours) * 60);
+      const civileMinutiTotali = (hours * 60) + minutes;
+
+      const timeStr = `${hours < 10 ? '0' + hours : hours}:${minutes < 10 ? '0' + minutes : minutes}`;
+      document.getElementById('timeDisplay').innerText = timeStr;
+
+      // 2. Rotazione disco (0.25 gradi al minuto)
+      const rotationDegrees = totalDelta * 0.25;
+      innerDisk.style.transform = `rotate(${rotationDegrees}deg)`;
+
+      // 3. Calcolo ora solare vera
+      let totalSolarMinutes = civileMinutiTotali + totalDelta;
+      if (totalSolarMinutes < 0) totalSolarMinutes += 1440;
+      totalSolarMinutes = totalSolarMinutes % 1440;
+
+      const solarHours = Math.floor(totalSolarMinutes / 60);
+      const solarMins = Math.round(totalSolarMinutes % 60);
+      const solarTimeStr = `${solarHours < 10 ? '0' + solarHours : solarHours}:${solarMins < 10 ? '0' + solarMins : solarMins}`;
+
+      // Aggiornamento output sintetico
+      document.getElementById('deltaDisplay').innerText = `${totalDelta >= 0 ? '+' : ''}${totalDelta.toFixed(1)} min`;
+      document.getElementById('solarTimeDisplay').innerText = solarTimeStr;
+
+      // --- Aggiornamento Pannello Matematico ---
+      document.getElementById('mathStep1').innerHTML = 
+        `Δλ = (${lonLocale}° - ${lonFuso}°) × 4 min/° = (${(lonLocale - lonFuso).toFixed(2)}°) × 4 = <span class="highlight">${deltaLon.toFixed(1)} min</span>`;
+
+      document.getElementById('mathStep2').innerHTML = 
+        `ΔT = ${deltaLon.toFixed(1)} min + (${eot >= 0 ? '+' : ''}${eot.toFixed(1)} min) = <span class="highlight">${totalDelta >= 0 ? '+' : ''}${totalDelta.toFixed(1)} min</span>`;
+
+      document.getElementById('mathStep3').innerHTML = 
+        `θ = ${totalDelta.toFixed(1)} min × 0.25°/min = <span class="highlight">${rotationDegrees >= 0 ? '+' : ''}${rotationDegrees.toFixed(2)}°</span> (ruota il disco interno)`;
+
+      document.getElementById('mathStep4').innerHTML = 
+        `T_solare = ${timeStr} (${civileMinutiTotali} min) + (${totalDelta >= 0 ? '+' : ''}${totalDelta.toFixed(1)} min) = ${totalSolarMinutes.toFixed(1)} min = <span class="highlight">${solarTimeStr}</span>`;
+    }
+
+    // Inizializza
+    updateCalculation();
+  </script>
+</body>
+</html>
